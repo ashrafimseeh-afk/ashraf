@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Defect Tracking System created by ASHRAF HARAYRI</title>
     <style>
+        /* KEEP ALL YOUR CSS STYLES EXACTLY THE SAME */
         * {
             margin: 0;
             padding: 0;
@@ -336,6 +337,18 @@
             color: #3498db;
         }
 
+        .connection-status {
+            font-size: 0.9rem;
+            margin-top: 10px;
+            padding: 5px 10px;
+            border-radius: 5px;
+            display: inline-block;
+        }
+
+        .connected { background: #d4edda; color: #155724; }
+        .disconnected { background: #f8d7da; color: #721c24; }
+        .connecting { background: #fff3cd; color: #856404; }
+
         @media (max-width: 768px) {
             .form-grid, .filters, .stats-grid {
                 grid-template-columns: 1fr;
@@ -367,6 +380,9 @@
         <div style="margin-top: 20px; font-size: 0.9rem; color: #7f8c8d;">
             Demo credentials: admin / password123
         </div>
+        <div id="googleSheetsStatus" class="connection-status connecting">
+            🔄 Connecting to Google Sheets...
+        </div>
     </div>
 
     <!-- Main Application -->
@@ -375,6 +391,9 @@
             <button class="logout-btn" onclick="logout()">Logout</button>
             <h1>Defect Tracking System</h1>
             <p>Welcome, <span id="userDisplay">User</span> | Created by ASHRAF HARAYRI</p>
+            <div id="dbStatus" class="connection-status connected">
+                ✅ Connected to Google Sheets
+            </div>
         </div>
 
         <div class="nav-tabs">
@@ -456,7 +475,7 @@
                     <div id="formMessage"></div>
 
                     <div class="button-group">
-                        <button type="submit" class="btn btn-save">Save Data</button>
+                        <button type="submit" class="btn btn-save">Save Data to Google Sheets</button>
                         <button type="button" class="btn btn-clear" onclick="clearForm()">Clear Form</button>
                     </div>
                 </form>
@@ -466,7 +485,7 @@
             <div id="dashboard" class="form-section">
                 <h2>Monthly Dashboard</h2>
                 <div id="dashboardContent">
-                    <div class="loading" id="dashboardLoading">Loading dashboard data...</div>
+                    <div class="loading" id="dashboardLoading">Loading dashboard data from Google Sheets...</div>
                     <div id="dashboardStats" style="display: none;">
                         <div class="stats-grid">
                             <div class="stat-card">
@@ -529,12 +548,13 @@
                     </div>
                 </div>
 
-                <div class="loading" id="tableLoading">Loading data...</div>
+                <div class="loading" id="tableLoading">Loading data from Google Sheets...</div>
                 
                 <table class="data-table" id="dataTable" style="display: none;">
                     <thead>
                         <tr>
                             <th>Date</th>
+                            <th>User</th>
                             <th>Type</th>
                             <th>Code</th>
                             <th>Model</th>
@@ -558,11 +578,17 @@
                 <div class="export-section">
                     <h2>Export Data</h2>
                     <p>Export your defect data for analysis and reporting</p>
-                    <button class="btn btn-export" onclick="exportData()">Export to Excel</button>
+                    <button class="btn btn-export" onclick="exportData()">Export from Google Sheets</button>
                     <div style="margin-top: 30px; text-align: left;">
-                        <h4>Export will include the following columns:</h4>
+                        <div style="background: #e7f3ff; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                            <h4>📊 Google Sheets Database</h4>
+                            <p>All data is now stored in Google Sheets. Access it directly:</p>
+                            <p><a href="https://docs.google.com/spreadsheets" target="_blank">Open Google Sheets</a></p>
+                        </div>
+                        <h4>Export will include:</h4>
                         <ul style="margin-top: 15px; padding-left: 20px;">
                             <li>Date & Time</li>
+                            <li>User</li>
                             <li>Type</li>
                             <li>Item Code</li>
                             <li>Model Type</li>
@@ -581,18 +607,19 @@
     </div>
 
     <script>
-        // ========== SIMPLE VERSION - NO GOOGLE SHEETS ==========
-        // This version uses localStorage but works immediately
-        
+        // ========== CONFIGURATION ==========
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxCWG_MDXASvmX3Onn8ho2c2r85neOX-N9f7Ki4lIdjgBkTKvgoeH11452tQYN8zODZ6Q/exec';
         const VALID_USERNAME = "admin";
         const VALID_PASSWORD = "password123";
         const CURRENCY = 'JOD';
         const GOLD_PRICE_PER_GRAM = 70;
         
-        // Initialize data
-        let defectsData = JSON.parse(localStorage.getItem('defectData')) || [];
+        // Global variables
+        let defectsData = [];
         let currentUser = '';
+        let googleSheetsConnected = false;
 
+        // Department definitions (keep your existing DEPARTMENTS object)
         const DEPARTMENTS = {
             'Casting': {
                 'repair': [
@@ -619,7 +646,7 @@
                     'Weak Solder (لحام ضعيف)',
                     'Too much solder used (كمية لحام أكثر من المطلوب)',
                     'Incomplete Solder (لحام غير مكتمل)',
-                    'Incomplete connections (وصلات غير مملوءة تماماً)',
+                    'Incomplete connections (وصلات غير مكتملة)',
                     'Stuck dust or impurities (أتربة أو شوائب عالقة)'
                 ],
                 'broken': [
@@ -685,8 +712,111 @@
             }
         };
 
+        // ========== GOOGLE SHEETS FUNCTIONS ==========
+        
+        // Test connection to Google Sheets
+        async function testGoogleSheetsConnection() {
+            try {
+                updateConnectionStatus('connecting', '🔄 Testing connection to Google Sheets...');
+                
+                const response = await fetch(GOOGLE_SCRIPT_URL);
+                
+                if (response.ok) {
+                    googleSheetsConnected = true;
+                    updateConnectionStatus('connected', '✅ Connected to Google Sheets');
+                    return true;
+                } else {
+                    googleSheetsConnected = false;
+                    updateConnectionStatus('disconnected', '⚠️ Google Sheets not accessible - Using localStorage');
+                    return false;
+                }
+            } catch (error) {
+                googleSheetsConnected = false;
+                updateConnectionStatus('disconnected', '❌ Cannot connect to Google Sheets - Using localStorage');
+                console.error('Connection error:', error);
+                return false;
+            }
+        }
+
+        // Save data to Google Sheets
+        async function saveToGoogleSheets(defectRecord) {
+            try {
+                const response = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(defectRecord)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    console.log('Saved to Google Sheets:', result);
+                    return { success: true, message: 'Saved to Google Sheets' };
+                } else {
+                    throw new Error(result.error || 'Unknown error from Google Script');
+                }
+            } catch (error) {
+                console.error('Error saving to Google Sheets:', error);
+                // Fallback to localStorage
+                saveToLocalStorage(defectRecord);
+                return { 
+                    success: true, 
+                    message: 'Saved to localStorage (Google Sheets unavailable)' 
+                };
+            }
+        }
+
+        // Load data from Google Sheets
+        async function loadFromGoogleSheets() {
+            try {
+                const response = await fetch(GOOGLE_SCRIPT_URL);
+                const data = await response.json();
+                
+                // If it's an error object, return empty array
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Filter for current user
+                const userData = data.filter(item => 
+                    item.User === currentUser || 
+                    !item.User || // Include old data without user field
+                    data.length === 0
+                );
+                
+                return userData;
+            } catch (error) {
+                console.error('Error loading from Google Sheets:', error);
+                // Fallback to localStorage
+                return loadFromLocalStorage();
+            }
+        }
+
+        // LocalStorage fallback functions
+        function saveToLocalStorage(defectRecord) {
+            let defects = JSON.parse(localStorage.getItem('defectData')) || [];
+            defects.push(defectRecord);
+            localStorage.setItem('defectData', JSON.stringify(defects));
+        }
+
+        function loadFromLocalStorage() {
+            return JSON.parse(localStorage.getItem('defectData')) || [];
+        }
+
+        // Update connection status display
+        function updateConnectionStatus(status, message) {
+            const statusElement = document.getElementById('googleSheetsStatus') || 
+                                 document.getElementById('dbStatus');
+            if (statusElement) {
+                statusElement.className = `connection-status ${status}`;
+                statusElement.innerHTML = message;
+            }
+        }
+
         // ========== LOGIN FUNCTIONS ==========
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
             const username = document.getElementById('username').value;
@@ -694,6 +824,9 @@
             const errorDiv = document.getElementById('loginError');
             
             if (username === VALID_USERNAME && password === VALID_PASSWORD) {
+                // Test connection first
+                await testGoogleSheetsConnection();
+                
                 // Successful login
                 currentUser = username;
                 document.getElementById('loginContainer').style.display = 'none';
@@ -702,7 +835,7 @@
                 errorDiv.style.display = 'none';
                 
                 // Load initial data
-                loadData();
+                await loadData();
             } else {
                 // Failed login
                 errorDiv.style.display = 'block';
@@ -716,25 +849,7 @@
             document.getElementById('loginForm').reset();
             document.getElementById('loginError').style.display = 'none';
             currentUser = '';
-        }
-
-        // ========== NAVIGATION ==========
-        function showSection(sectionId) {
-            document.querySelectorAll('.form-section').forEach(section => {
-                section.classList.remove('active');
-            });
-            document.querySelectorAll('.tab').forEach(tab => {
-                tab.classList.remove('active');
-            });
-            
-            document.getElementById(sectionId).classList.add('active');
-            event.target.classList.add('active');
-            
-            if (sectionId === 'dashboard') {
-                updateDashboard();
-            } else if (sectionId === 'view-data') {
-                loadAndDisplayData();
-            }
+            defectsData = [];
         }
 
         // ========== FORM FUNCTIONS ==========
@@ -808,7 +923,7 @@
             }, 5000);
         }
 
-        document.getElementById('defectForm').addEventListener('submit', function(e) {
+        document.getElementById('defectForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
             const saveButton = this.querySelector('.btn-save');
@@ -818,7 +933,7 @@
             
             // Get form data
             const defectRecord = {
-                id: Date.now(),
+                user: currentUser,
                 type: document.getElementById('defectType').value.toUpperCase(),
                 code: document.getElementById('itemCode').value,
                 modelType: document.getElementById('modelType').value,
@@ -827,7 +942,6 @@
                 checked: parseInt(document.getElementById('piecesChecked').value),
                 problematic: parseInt(document.getElementById('problematicPieces').value),
                 weight: parseFloat(document.getElementById('weight').value),
-                user: currentUser,
                 timestamp: new Date().toLocaleString()
             };
             
@@ -843,12 +957,15 @@
             defectRecord.cost = calculateCost(defectRecord.weight, defectRecord.type.toLowerCase(), defectRecord.department).toFixed(2);
             defectRecord.percentage = ((defectRecord.problematic / defectRecord.checked) * 100).toFixed(1);
             
-            // Save to localStorage
-            defectsData.push(defectRecord);
-            localStorage.setItem('defectData', JSON.stringify(defectsData));
+            // Save to Google Sheets (with localStorage fallback)
+            const result = await saveToGoogleSheets(defectRecord);
+            
+            // Reload data
+            await loadData();
             
             showMessage('success', 
-                `✓ ${defectRecord.type} data saved successfully!<br>
+                `✓ Data saved successfully!<br>
+                ${result.message}<br>
                 Defect Percentage: ${defectRecord.percentage}%<br>
                 Calculated Cost: ${defectRecord.cost} ${CURRENCY}`
             );
@@ -867,13 +984,17 @@
         }
 
         // ========== DATA FUNCTIONS ==========
-        function loadData() {
-            defectsData = JSON.parse(localStorage.getItem('defectData')) || [];
+        async function loadData() {
+            if (googleSheetsConnected) {
+                defectsData = await loadFromGoogleSheets();
+            } else {
+                defectsData = loadFromLocalStorage();
+            }
             return defectsData;
         }
 
         // ========== DASHBOARD FUNCTIONS ==========
-        function updateDashboard() {
+        async function updateDashboard() {
             const loadingDiv = document.getElementById('dashboardLoading');
             const statsDiv = document.getElementById('dashboardStats');
             
@@ -881,7 +1002,7 @@
             statsDiv.style.display = 'none';
             
             // Reload data
-            loadData();
+            await loadData();
             
             if (defectsData.length === 0) {
                 loadingDiv.innerHTML = '<p>No data available for dashboard!</p>';
@@ -889,10 +1010,14 @@
             }
             
             // Calculate statistics
-            const totalChecked = defectsData.reduce((sum, d) => sum + (d.checked || 0), 0);
-            const totalRepair = defectsData.filter(d => d.type === 'REPAIR').reduce((sum, d) => sum + (d.problematic || 0), 0);
-            const totalBroken = defectsData.filter(d => d.type === 'BROKEN').reduce((sum, d) => sum + (d.problematic || 0), 0);
-            const totalCost = defectsData.reduce((sum, d) => sum + (parseFloat(d.cost) || 0), 0);
+            const totalChecked = defectsData.reduce((sum, d) => sum + (parseInt(d.Checked) || parseInt(d.checked) || 0), 0);
+            const totalRepair = defectsData.filter(d => 
+                d.Type === 'REPAIR' || d.type === 'REPAIR'
+            ).reduce((sum, d) => sum + (parseInt(d.Problematic) || parseInt(d.problematic) || 0), 0);
+            const totalBroken = defectsData.filter(d => 
+                d.Type === 'BROKEN' || d.type === 'BROKEN'
+            ).reduce((sum, d) => sum + (parseInt(d.Problematic) || parseInt(d.problematic) || 0), 0);
+            const totalCost = defectsData.reduce((sum, d) => sum + (parseFloat(d.Cost) || parseFloat(d.cost) || 0), 0);
             
             const repairPercentage = totalChecked > 0 ? (totalRepair / totalChecked * 100) : 0;
             const brokenPercentage = totalChecked > 0 ? (totalBroken / totalChecked * 100) : 0;
@@ -908,11 +1033,17 @@
             // Update department stats
             let departmentStatsHTML = '';
             for (const dept in DEPARTMENTS) {
-                const deptData = defectsData.filter(d => d.department === dept);
+                const deptData = defectsData.filter(d => 
+                    d.Department === dept || d.department === dept
+                );
                 if (deptData.length > 0) {
-                    const deptChecked = deptData.reduce((sum, d) => sum + (d.checked || 0), 0);
-                    const deptRepair = deptData.filter(d => d.type === 'REPAIR').reduce((sum, d) => sum + (d.problematic || 0), 0);
-                    const deptBroken = deptData.filter(d => d.type === 'BROKEN').reduce((sum, d) => sum + (d.problematic || 0), 0);
+                    const deptChecked = deptData.reduce((sum, d) => sum + (parseInt(d.Checked) || parseInt(d.checked) || 0), 0);
+                    const deptRepair = deptData.filter(d => 
+                        d.Type === 'REPAIR' || d.type === 'REPAIR'
+                    ).reduce((sum, d) => sum + (parseInt(d.Problematic) || parseInt(d.problematic) || 0), 0);
+                    const deptBroken = deptData.filter(d => 
+                        d.Type === 'BROKEN' || d.type === 'BROKEN'
+                    ).reduce((sum, d) => sum + (parseInt(d.Problematic) || parseInt(d.problematic) || 0), 0);
                     const deptRepairPct = deptChecked > 0 ? (deptRepair / deptChecked * 100) : 0;
                     const deptBrokenPct = deptChecked > 0 ? (deptBroken / deptChecked * 100) : 0;
                     
@@ -932,7 +1063,7 @@
         }
 
         // ========== VIEW DATA FUNCTIONS ==========
-        function loadAndDisplayData() {
+        async function loadAndDisplayData() {
             const loadingDiv = document.getElementById('tableLoading');
             const table = document.getElementById('dataTable');
             
@@ -940,7 +1071,7 @@
             table.style.display = 'none';
             
             // Reload data
-            loadData();
+            await loadData();
             filterData();
         }
 
@@ -956,11 +1087,17 @@
             let filteredData = defectsData;
             
             if (filterType === 'repair') {
-                filteredData = defectsData.filter(d => d.type === 'REPAIR');
+                filteredData = defectsData.filter(d => 
+                    d.Type === 'REPAIR' || d.type === 'REPAIR'
+                );
             } else if (filterType === 'broken') {
-                filteredData = defectsData.filter(d => d.type === 'BROKEN');
+                filteredData = defectsData.filter(d => 
+                    d.Type === 'BROKEN' || d.type === 'BROKEN'
+                );
             } else if (filterType === 'department') {
-                filteredData = defectsData.filter(d => d.department === departmentFilter.value);
+                filteredData = defectsData.filter(d => 
+                    d.Department === departmentFilter.value || d.department === departmentFilter.value
+                );
             }
             
             updateTable(filteredData);
@@ -975,36 +1112,56 @@
             const tableBody = document.getElementById('tableBody');
             
             if (data.length === 0) {
-                tableBody.innerHTML = '<tr><td colspan="11" style="text-align: center;">No data found</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="12" style="text-align: center;">No data found</td></tr>';
                 return;
             }
             
             // Sort by date (newest first)
-            data.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+            data.sort((a, b) => {
+                const dateA = new Date(a.Timestamp || a.timestamp || 0);
+                const dateB = new Date(b.Timestamp || b.timestamp || 0);
+                return dateB - dateA;
+            });
             
             tableBody.innerHTML = '';
             data.forEach(item => {
                 const row = document.createElement('tr');
+                
+                // Normalize field names (Google Sheets vs localStorage)
+                const user = item.User || item.user || 'Unknown';
+                const type = item.Type || item.type || '';
+                const code = item.ItemCode || item.code || '';
+                const model = item.Model || item.modelType || '';
+                const department = item.Department || item.department || '';
+                const defectName = item.DefectName || item.defectName || '';
+                const checked = item.Checked || item.checked || 0;
+                const problematic = item.Problematic || item.problematic || 0;
+                const weight = item.Weight || item.weight || 0;
+                const cost = item.Cost || item.cost || 0;
+                const percentage = item.Percentage || item.percentage || 0;
+                const timestamp = item.Timestamp || item.timestamp || 'N/A';
+                
                 row.innerHTML = `
-                    <td>${item.timestamp || 'N/A'}</td>
-                    <td>${item.type || ''}</td>
-                    <td>${item.code || ''}</td>
-                    <td>${item.modelType || ''}</td>
-                    <td>${item.department || ''}</td>
-                    <td>${item.defectName || ''}</td>
-                    <td>${item.checked || 0}</td>
-                    <td>${item.problematic || 0}</td>
-                    <td>${item.weight || 0}g</td>
-                    <td>${parseFloat(item.cost || 0).toFixed(2)} ${CURRENCY}</td>
-                    <td>${parseFloat(item.percentage || 0).toFixed(1)}%</td>
+                    <td>${timestamp}</td>
+                    <td>${user}</td>
+                    <td>${type}</td>
+                    <td>${code}</td>
+                    <td>${model}</td>
+                    <td>${department}</td>
+                    <td>${defectName}</td>
+                    <td>${checked}</td>
+                    <td>${problematic}</td>
+                    <td>${weight}g</td>
+                    <td>${parseFloat(cost).toFixed(2)} ${CURRENCY}</td>
+                    <td>${parseFloat(percentage).toFixed(1)}%</td>
                 `;
                 tableBody.appendChild(row);
             });
         }
 
         // ========== EXPORT FUNCTION ==========
-        function exportData() {
-            loadData();
+        async function exportData() {
+            await loadData();
             
             if (defectsData.length === 0) {
                 alert('No data available to export!');
@@ -1012,23 +1169,23 @@
             }
             
             // Create CSV content
-            const headers = ['Timestamp', 'Type', 'Item Code', 'Model', 'Department', 'Defect Name', 'Pieces Checked', 'Problematic Pieces', 'Weight (g)', 'Cost (JOD)', 'Percentage (%)', 'User'];
+            const headers = ['Timestamp', 'User', 'Type', 'ItemCode', 'Model', 'Department', 'DefectName', 'Checked', 'Problematic', 'Weight', 'Cost', 'Percentage'];
             
             const csvContent = [
                 headers.join(','),
                 ...defectsData.map(item => [
-                    `"${item.timestamp || ''}"`,
-                    item.type || '',
-                    item.code || '',
-                    item.modelType || '',
-                    item.department || '',
-                    `"${item.defectName || ''}"`,
-                    item.checked || 0,
-                    item.problematic || 0,
-                    item.weight || 0,
-                    item.cost || 0,
-                    item.percentage || 0,
-                    item.user || ''
+                    `"${item.Timestamp || item.timestamp || ''}"`,
+                    item.User || item.user || '',
+                    item.Type || item.type || '',
+                    item.ItemCode || item.code || '',
+                    item.Model || item.modelType || '',
+                    item.Department || item.department || '',
+                    `"${item.DefectName || item.defectName || ''}"`,
+                    item.Checked || item.checked || 0,
+                    item.Problematic || item.problematic || 0,
+                    item.Weight || item.weight || 0,
+                    item.Cost || item.cost || 0,
+                    item.Percentage || item.percentage || 0
                 ].join(','))
             ].join('\n');
             
@@ -1065,6 +1222,30 @@
 
         // Initialize
         updateProblematicLabel();
+        
+        // Test connection on page load
+        window.addEventListener('load', async () => {
+            await testGoogleSheetsConnection();
+        });
+
+        // Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('.form-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (sectionId === 'dashboard') {
+                updateDashboard();
+            } else if (sectionId === 'view-data') {
+                loadAndDisplayData();
+            }
+        }
     </script>
 </body>
 </html>
