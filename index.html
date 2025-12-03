@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defect Tracking System created by ASHRAF HARAYRI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            text-align: center;
+        }
+
+        .login-container h2 {
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .login-input {
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .login-input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .login-btn {
+            background: #27ae60;
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .login-btn:hover {
+            background: #219a52;
+        }
+
+        .login-error {
+            color: #e74c3c;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: none;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .logout-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .logout-btn:hover {
+            background: #c0392b;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: #34495e;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 20px 30px;
+            color: white;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .tab.active {
+            background: #e74c3c;
+        }
+
+        .content {
+            padding: 30px;
+            min-height: 500px;
+        }
+
+        .form-section {
+            display: none;
+        }
+
+        .form-section.active {
+            display: block;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .percentage-display {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #e74c3c;
+            margin: 20px 0;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+        }
+
+        .btn-save {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-save:hover {
+            background: #219a52;
+        }
+
+        .btn-clear {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #c0392b;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .data-table th, .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .data-table th {
+            background: #34495e;
+            color: white;
+            font-weight: 600;
+        }
+
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #3498db;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .export-section {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .btn-export {
+            background: #9b59b6;
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+        }
+
+        .btn-export:hover {
+            background: #8e44ad;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid #c3e6cb;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #3498db;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid, .filters, .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-tabs {
+                flex-direction: column;
+            }
+            
+            .tab {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Section -->
+    <div class="login-container" id="loginContainer">
+        <h2>Defect Tracking System Login</h2>
+        <p style="margin-bottom: 20px; color: #7f8c8d;">Created by ASHRAF HARAYRI</p>
+        <form class="login-form" id="loginForm">
+            <input type="text" class="login-input" id="username" placeholder="Username" required>
+            <input type="password" class="login-input" id="password" placeholder="Password" required>
+            <button type="submit" class="login-btn">Login</button>
+            <div class="login-error" id="loginError">
+                Invalid username or password!
+            </div>
+        </form>
+        <div style="margin-top: 20px; font-size: 0.9rem; color: #7f8c8d;">
+            Demo credentials: admin / password123
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div class="container" id="mainContainer">
+        <div class="header">
+            <button class="logout-btn" onclick="logout()">Logout</button>
+            <h1>Defect Tracking System</h1>
+            <p>Welcome, <span id="userDisplay">User</span> | Created by ASHRAF HARAYRI</p>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="tab active" onclick="showSection('data-entry')">Enter Defect Data</button>
+            <button class="tab" onclick="showSection('dashboard')">View Dashboard</button>
+            <button class="tab" onclick="showSection('view-data')">View Data</button>
+            <button class="tab" onclick="showSection('export')">Export Data</button>
+        </div>
+
+        <div class="content">
+            <!-- Data Entry Section -->
+            <div id="data-entry" class="form-section active">
+                <h2>Enter Defect Data</h2>
+                <form id="defectForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="defectType">Defect Type</label>
+                            <select id="defectType" required>
+                                <option value="">Select Type</option>
+                                <option value="repair">REPAIR (تصليح)</option>
+                                <option value="broken">BROKEN (كسر)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="itemCode">Item Code</label>
+                            <input type="text" id="itemCode" required placeholder="Enter item code">
+                        </div>
+                        <div class="form-group">
+                            <label for="modelType">Model Type</label>
+                            <select id="modelType" required>
+                                <option value="">Select Model</option>
+                                <option value="RING">RING</option>
+                                <option value="BRACELET">BRACELET</option>
+                                <option value="NECKLACE">NECKLACE</option>
+                                <option value="EARRING">EARRING</option>
+                                <option value="PENDANT">PENDANT</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="department">Department</label>
+                            <select id="department" required onchange="updateDefects()">
+                                <option value="">Select Department</option>
+                                <option value="Casting">Casting</option>
+                                <option value="Linking">Linking</option>
+                                <option value="Polishing">Polishing</option>
+                                <option value="Stone Setting">Stone Setting</option>
+                                <option value="Plating">Plating</option>
+                                <option value="Engraving">Engraving</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="defectName">Defect Name</label>
+                        <select id="defectName" required>
+                            <option value="">Select department first</option>
+                        </select>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="piecesChecked">Pieces Checked</label>
+                            <input type="number" id="piecesChecked" required min="1" value="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="problematicPieces" id="problematicLabel">Defective Pieces</label>
+                            <input type="number" id="problematicPieces" required min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="weight">Weight (grams)</label>
+                            <input type="number" id="weight" required min="0" step="0.1" value="0">
+                        </div>
+                    </div>
+
+                    <div id="percentageDisplay" class="percentage-display" style="display: none;">
+                        Defect Percentage: <span id="percentageValue">0</span>%
+                    </div>
+
+                    <div id="formMessage"></div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-save">Save Data</button>
+                        <button type="button" class="btn btn-clear" onclick="clearForm()">Clear Form</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="form-section">
+                <h2>Monthly Dashboard</h2>
+                <div id="dashboardContent">
+                    <div class="loading" id="dashboardLoading">Loading dashboard data...</div>
+                    <div id="dashboardStats" style="display: none;">
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-label">Total Pieces Checked</div>
+                                <div class="stat-value" id="totalChecked">0</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Total Repairs</div>
+                                <div class="stat-value" id="totalRepairs">0</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Total Broken</div>
+                                <div class="stat-value" id="totalBroken">0</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Total Cost</div>
+                                <div class="stat-value" id="totalCost">0 JOD</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Repair Percentage</div>
+                                <div class="stat-value" id="repairPercentage">0%</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">Broken Percentage</div>
+                                <div class="stat-value" id="brokenPercentage">0%</div>
+                            </div>
+                        </div>
+
+                        <h3 style="margin-top: 30px;">By Department</h3>
+                        <div id="departmentStats">
+                            <!-- Department stats will appear here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View Data Section -->
+            <div id="view-data" class="form-section">
+                <h2>View Defect Data</h2>
+                <div class="filters">
+                    <div class="form-group">
+                        <label for="viewFilter">View Option</label>
+                        <select id="viewFilter" onchange="filterData()">
+                            <option value="all">All Data (No Filter)</option>
+                            <option value="repair">Repairs Only</option>
+                            <option value="broken">Broken Only</option>
+                            <option value="department">By Department</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="departmentFilterContainer" style="display: none;">
+                        <label for="departmentFilter">Department</label>
+                        <select id="departmentFilter" onchange="filterData()">
+                            <option value="Casting">Casting</option>
+                            <option value="Linking">Linking</option>
+                            <option value="Polishing">Polishing</option>
+                            <option value="Stone Setting">Stone Setting</option>
+                            <option value="Plating">Plating</option>
+                            <option value="Engraving">Engraving</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="loading" id="tableLoading">Loading data...</div>
+                
+                <table class="data-table" id="dataTable" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Code</th>
+                            <th>Model</th>
+                            <th>Department</th>
+                            <th>Defect</th>
+                            <th>Checked</th>
+                            <th>Problematic</th>
+                            <th>Weight</th>
+                            <th>Cost</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Data will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Export Section -->
+            <div id="export" class="form-section">
+                <div class="export-section">
+                    <h2>Export Data</h2>
+                    <p>Export your defect data for analysis and reporting</p>
+                    <button class="btn btn-export" onclick="exportData()">Export to Excel</button>
+                    <div style="margin-top: 30px; text-align: left;">
+                        <h4>Export will include the following columns:</h4>
+                        <ul style="margin-top: 15px; padding-left: 20px;">
+                            <li>Date & Time</li>
+                            <li>Type</li>
+                            <li>Item Code</li>
+                            <li>Model Type</li>
+                            <li>Department</li>
+                            <li>Defect Name</li>
+                            <li>Pieces Checked</li>
+                            <li>Problematic Pieces</li>
+                            <li>Weight (g)</li>
+                            <li>Cost (JOD)</li>
+                            <li>Percentage (%)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== SIMPLE VERSION - NO GOOGLE SHEETS ==========
+        // This version uses localStorage but works immediately
+        
+        const VALID_USERNAME = "admin";
+        const VALID_PASSWORD = "password123";
+        const CURRENCY = 'JOD';
+        const GOLD_PRICE_PER_GRAM = 70;
+        
+        // Initialize data
+        let defectsData = JSON.parse(localStorage.getItem('defectData')) || [];
+        let currentUser = '';
+
+        const DEPARTMENTS = {
+            'Casting': {
+                'repair': [
+                    'Pits (نخور) - Small holes on surface',
+                    'Cracks (شقوق)',
+                    'Flash (حواف زائدة)',
+                    'Cavities (تجاويف) - Voids inside metal',
+                    'Improper Cutting (قص بطريقة خاطئة)',
+                    'A layer of gold on the stone (طبقه ذهب على الحجر)',
+                    'The color of the stone changed (تغير لون الحجر)'
+                ],
+                'broken': [
+                    'Metal shrinkage (انكماش المعدن)',
+                    'Incompletely filled parts (أجزاء غير مملوءة تماماً)',
+                    'Temperature Mismanagement (عدم ضبط الحرارة)',
+                    'Alloy Mix-Up (خربطة عيار)',
+                    'High-Pressure Water (ضخ الماء القوي)',
+                    'Feix',
+                    'Design issues (مشاكل في التصميم)'
+                ]
+            },
+            'Linking': {
+                'repair': [
+                    'Weak Solder (لحام ضعيف)',
+                    'Too much solder used (كمية لحام أكثر من المطلوب)',
+                    'Incomplete Solder (لحام غير مكتمل)',
+                    'Incomplete connections (وصلات غير مملوءة تماماً)',
+                    'Stuck dust or impurities (أتربة أو شوائب عالقة)'
+                ],
+                'broken': [
+                    'Solder Marks (ندوب اللحام)',
+                    'Assembling parts from different models (تجميع قطع من موديلات مختلفة)',
+                    'Mixing similar sizes (خلط بين مقاسات متشابهة)',
+                    'غلط في قص المشربيات',
+                    'Deviation from required size (انحراف عن المقاس المطلوب)',
+                    'مبرد',
+                    'Cutting/Clipping the Links (قطع الوصلات)'
+                ]
+            },
+            'Polishing': {
+                'repair': [
+                    'Spots (بقع)',
+                    'Non-shiny areas (مناطق غير لامعة)',
+                    'Scratches (خدوش)',
+                    'Visible lines on surface (خطوط ظاهرة على السطح)',
+                    'Areas with different shine levels (مناطق بدرجات لمعان مختلفة)',
+                    'Fading of fine engravings (زوال النقوش الدقيقة)',
+                    'Stuck dust or impurities (أتربة أو شوائب عالقة)'
+                ],
+                'broken': [
+                    'Thickness Variation (تغير في السمك)',
+                    'Erased Design Details (إتلاف معالم القطعة)',
+                    'Cracks (كسر القطعه)',
+                    'Cracks/Fractures in the piece (كسرور في القطعه)',
+                    'Overworking leading to tearing of the piece (العمل الزائد مما ادى الى تمزق القطعه)'
+                ]
+            },
+            'Stone Setting': {
+                'repair': [
+                    'Loose Stones (أحجار غير مثبتة جيداً)',
+                    'Weak Prongs (مشابك ضعيفة)',
+                    'Different stone levels (اختلاف في مستوى الأحجار)'
+                ],
+                'broken': [
+                    'Scratches or breaks in stones (خدوش أو كسور في الأحجار)',
+                    'Stone size (مقاس الحجر)'
+                ]
+            },
+            'Plating': {
+                'repair': [
+                    'Uneven Color (عدم انتظام اللون)',
+                    'Staining (بقع)',
+                    'Tarnishing (بهتان)',
+                    'Loss of shine over time (فقدان اللمعة مع الوقت)'
+                ],
+                'broken': [
+                    'Peeling (تقشير)',
+                    'Peeling of plated layer (انفصال الطبقة المطلية)'
+                ]
+            },
+            'Engraving': {
+                'repair': [
+                    'Faint/Unclear Engraving (النقش غير واضح أو باهت)',
+                    'Unintentional Scratches Around Engraving Area (خدوش غير مقصودة حول منطقة النقش)',
+                    'Slanted or Misaligned Engraving (ميلان أو عدم استقامة النقش)'
+                ],
+                'broken': [
+                    'Engraving in Wrong Location (النقش في مكان خاطئ على القطعة)'
+                ]
+            }
+        };
+
+        // ========== LOGIN FUNCTIONS ==========
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('loginError');
+            
+            if (username === VALID_USERNAME && password === VALID_PASSWORD) {
+                // Successful login
+                currentUser = username;
+                document.getElementById('loginContainer').style.display = 'none';
+                document.getElementById('mainContainer').style.display = 'block';
+                document.getElementById('userDisplay').textContent = username;
+                errorDiv.style.display = 'none';
+                
+                // Load initial data
+                loadData();
+            } else {
+                // Failed login
+                errorDiv.style.display = 'block';
+                document.getElementById('password').value = '';
+            }
+        });
+
+        function logout() {
+            document.getElementById('loginContainer').style.display = 'block';
+            document.getElementById('mainContainer').style.display = 'none';
+            document.getElementById('loginForm').reset();
+            document.getElementById('loginError').style.display = 'none';
+            currentUser = '';
+        }
+
+        // ========== NAVIGATION ==========
+        function showSection(sectionId) {
+            document.querySelectorAll('.form-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (sectionId === 'dashboard') {
+                updateDashboard();
+            } else if (sectionId === 'view-data') {
+                loadAndDisplayData();
+            }
+        }
+
+        // ========== FORM FUNCTIONS ==========
+        function updateDefects() {
+            const department = document.getElementById('department').value;
+            const defectType = document.getElementById('defectType').value;
+            const defectSelect = document.getElementById('defectName');
+            
+            defectSelect.innerHTML = '<option value="">Select defect</option>';
+            
+            if (department && defectType && DEPARTMENTS[department]) {
+                const defects = DEPARTMENTS[department][defectType];
+                if (defects) {
+                    defects.forEach(defect => {
+                        const option = document.createElement('option');
+                        option.value = defect;
+                        option.textContent = defect;
+                        defectSelect.appendChild(option);
+                    });
+                }
+            }
+        }
+
+        function updateProblematicLabel() {
+            const defectType = document.getElementById('defectType').value;
+            const label = document.getElementById('problematicLabel');
+            if (defectType === 'repair') {
+                label.textContent = 'Defective Pieces';
+            } else if (defectType === 'broken') {
+                label.textContent = 'Broken Pieces';
+            }
+        }
+
+        function calculatePercentage() {
+            const checked = parseInt(document.getElementById('piecesChecked').value) || 0;
+            const problematic = parseInt(document.getElementById('problematicPieces').value) || 0;
+            const percentageDisplay = document.getElementById('percentageDisplay');
+            const percentageValue = document.getElementById('percentageValue');
+            
+            if (checked > 0) {
+                const percentage = (problematic / checked) * 100;
+                percentageValue.textContent = percentage.toFixed(1);
+                percentageDisplay.style.display = 'block';
+            } else {
+                percentageDisplay.style.display = 'none';
+            }
+        }
+
+        function calculateCost(weight, defectType, department) {
+            const goldValue = parseFloat(weight) * GOLD_PRICE_PER_GRAM * 0.02;
+            
+            if (defectType === 'broken') {
+                if (department === 'Casting') return goldValue + 25;
+                if (department === 'Stone Setting') return goldValue + 20;
+                return goldValue + 15;
+            }
+            
+            if (department === 'Casting') return goldValue + 10;
+            if (department === 'Stone Setting') return goldValue + 12;
+            return goldValue + 8;
+        }
+
+        function showMessage(type, text) {
+            const messageDiv = document.getElementById('formMessage');
+            messageDiv.className = type === 'success' ? 'success-message' : 'error-message';
+            messageDiv.innerHTML = text;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        document.getElementById('defectForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const saveButton = this.querySelector('.btn-save');
+            const originalText = saveButton.textContent;
+            saveButton.textContent = 'Saving...';
+            saveButton.disabled = true;
+            
+            // Get form data
+            const defectRecord = {
+                id: Date.now(),
+                type: document.getElementById('defectType').value.toUpperCase(),
+                code: document.getElementById('itemCode').value,
+                modelType: document.getElementById('modelType').value,
+                department: document.getElementById('department').value,
+                defectName: document.getElementById('defectName').value,
+                checked: parseInt(document.getElementById('piecesChecked').value),
+                problematic: parseInt(document.getElementById('problematicPieces').value),
+                weight: parseFloat(document.getElementById('weight').value),
+                user: currentUser,
+                timestamp: new Date().toLocaleString()
+            };
+            
+            // Validate
+            if (defectRecord.problematic > defectRecord.checked) {
+                showMessage('error', 'Problematic pieces cannot be more than checked pieces!');
+                saveButton.textContent = originalText;
+                saveButton.disabled = false;
+                return;
+            }
+            
+            // Calculate cost and percentage
+            defectRecord.cost = calculateCost(defectRecord.weight, defectRecord.type.toLowerCase(), defectRecord.department).toFixed(2);
+            defectRecord.percentage = ((defectRecord.problematic / defectRecord.checked) * 100).toFixed(1);
+            
+            // Save to localStorage
+            defectsData.push(defectRecord);
+            localStorage.setItem('defectData', JSON.stringify(defectsData));
+            
+            showMessage('success', 
+                `✓ ${defectRecord.type} data saved successfully!<br>
+                Defect Percentage: ${defectRecord.percentage}%<br>
+                Calculated Cost: ${defectRecord.cost} ${CURRENCY}`
+            );
+            
+            // Clear form
+            clearForm();
+            
+            saveButton.textContent = originalText;
+            saveButton.disabled = false;
+        });
+
+        function clearForm() {
+            document.getElementById('defectForm').reset();
+            document.getElementById('percentageDisplay').style.display = 'none';
+            document.getElementById('defectName').innerHTML = '<option value="">Select department first</option>';
+        }
+
+        // ========== DATA FUNCTIONS ==========
+        function loadData() {
+            defectsData = JSON.parse(localStorage.getItem('defectData')) || [];
+            return defectsData;
+        }
+
+        // ========== DASHBOARD FUNCTIONS ==========
+        function updateDashboard() {
+            const loadingDiv = document.getElementById('dashboardLoading');
+            const statsDiv = document.getElementById('dashboardStats');
+            
+            loadingDiv.style.display = 'block';
+            statsDiv.style.display = 'none';
+            
+            // Reload data
+            loadData();
+            
+            if (defectsData.length === 0) {
+                loadingDiv.innerHTML = '<p>No data available for dashboard!</p>';
+                return;
+            }
+            
+            // Calculate statistics
+            const totalChecked = defectsData.reduce((sum, d) => sum + (d.checked || 0), 0);
+            const totalRepair = defectsData.filter(d => d.type === 'REPAIR').reduce((sum, d) => sum + (d.problematic || 0), 0);
+            const totalBroken = defectsData.filter(d => d.type === 'BROKEN').reduce((sum, d) => sum + (d.problematic || 0), 0);
+            const totalCost = defectsData.reduce((sum, d) => sum + (parseFloat(d.cost) || 0), 0);
+            
+            const repairPercentage = totalChecked > 0 ? (totalRepair / totalChecked * 100) : 0;
+            const brokenPercentage = totalChecked > 0 ? (totalBroken / totalChecked * 100) : 0;
+            
+            // Update UI
+            document.getElementById('totalChecked').textContent = totalChecked;
+            document.getElementById('totalRepairs').textContent = totalRepair;
+            document.getElementById('totalBroken').textContent = totalBroken;
+            document.getElementById('totalCost').textContent = totalCost.toFixed(2) + ' ' + CURRENCY;
+            document.getElementById('repairPercentage').textContent = repairPercentage.toFixed(1) + '%';
+            document.getElementById('brokenPercentage').textContent = brokenPercentage.toFixed(1) + '%';
+            
+            // Update department stats
+            let departmentStatsHTML = '';
+            for (const dept in DEPARTMENTS) {
+                const deptData = defectsData.filter(d => d.department === dept);
+                if (deptData.length > 0) {
+                    const deptChecked = deptData.reduce((sum, d) => sum + (d.checked || 0), 0);
+                    const deptRepair = deptData.filter(d => d.type === 'REPAIR').reduce((sum, d) => sum + (d.problematic || 0), 0);
+                    const deptBroken = deptData.filter(d => d.type === 'BROKEN').reduce((sum, d) => sum + (d.problematic || 0), 0);
+                    const deptRepairPct = deptChecked > 0 ? (deptRepair / deptChecked * 100) : 0;
+                    const deptBrokenPct = deptChecked > 0 ? (deptBroken / deptChecked * 100) : 0;
+                    
+                    departmentStatsHTML += `
+                        <div style="margin: 15px 0; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                            <strong>${dept}:</strong><br>
+                            Checked: ${deptChecked} | Repair: ${deptRepairPct.toFixed(1)}% | Broken: ${deptBrokenPct.toFixed(1)}%
+                        </div>
+                    `;
+                }
+            }
+            
+            document.getElementById('departmentStats').innerHTML = departmentStatsHTML || '<p>No department data available</p>';
+            
+            loadingDiv.style.display = 'none';
+            statsDiv.style.display = 'block';
+        }
+
+        // ========== VIEW DATA FUNCTIONS ==========
+        function loadAndDisplayData() {
+            const loadingDiv = document.getElementById('tableLoading');
+            const table = document.getElementById('dataTable');
+            
+            loadingDiv.style.display = 'block';
+            table.style.display = 'none';
+            
+            // Reload data
+            loadData();
+            filterData();
+        }
+
+        function filterData() {
+            const filterType = document.getElementById('viewFilter').value;
+            const departmentFilter = document.getElementById('departmentFilter');
+            const departmentFilterContainer = document.getElementById('departmentFilterContainer');
+            const loadingDiv = document.getElementById('tableLoading');
+            const table = document.getElementById('dataTable');
+            
+            departmentFilterContainer.style.display = filterType === 'department' ? 'block' : 'none';
+            
+            let filteredData = defectsData;
+            
+            if (filterType === 'repair') {
+                filteredData = defectsData.filter(d => d.type === 'REPAIR');
+            } else if (filterType === 'broken') {
+                filteredData = defectsData.filter(d => d.type === 'BROKEN');
+            } else if (filterType === 'department') {
+                filteredData = defectsData.filter(d => d.department === departmentFilter.value);
+            }
+            
+            updateTable(filteredData);
+            
+            if (defectsData.length > 0) {
+                loadingDiv.style.display = 'none';
+                table.style.display = 'table';
+            }
+        }
+
+        function updateTable(data) {
+            const tableBody = document.getElementById('tableBody');
+            
+            if (data.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="11" style="text-align: center;">No data found</td></tr>';
+                return;
+            }
+            
+            // Sort by date (newest first)
+            data.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+            
+            tableBody.innerHTML = '';
+            data.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.timestamp || 'N/A'}</td>
+                    <td>${item.type || ''}</td>
+                    <td>${item.code || ''}</td>
+                    <td>${item.modelType || ''}</td>
+                    <td>${item.department || ''}</td>
+                    <td>${item.defectName || ''}</td>
+                    <td>${item.checked || 0}</td>
+                    <td>${item.problematic || 0}</td>
+                    <td>${item.weight || 0}g</td>
+                    <td>${parseFloat(item.cost || 0).toFixed(2)} ${CURRENCY}</td>
+                    <td>${parseFloat(item.percentage || 0).toFixed(1)}%</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // ========== EXPORT FUNCTION ==========
+        function exportData() {
+            loadData();
+            
+            if (defectsData.length === 0) {
+                alert('No data available to export!');
+                return;
+            }
+            
+            // Create CSV content
+            const headers = ['Timestamp', 'Type', 'Item Code', 'Model', 'Department', 'Defect Name', 'Pieces Checked', 'Problematic Pieces', 'Weight (g)', 'Cost (JOD)', 'Percentage (%)', 'User'];
+            
+            const csvContent = [
+                headers.join(','),
+                ...defectsData.map(item => [
+                    `"${item.timestamp || ''}"`,
+                    item.type || '',
+                    item.code || '',
+                    item.modelType || '',
+                    item.department || '',
+                    `"${item.defectName || ''}"`,
+                    item.checked || 0,
+                    item.problematic || 0,
+                    item.weight || 0,
+                    item.cost || 0,
+                    item.percentage || 0,
+                    item.user || ''
+                ].join(','))
+            ].join('\n');
+            
+            // Create and download file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `defect_data_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert(`Data exported successfully! ${defectsData.length} records downloaded.`);
+        }
+
+        // ========== INITIALIZE ==========
+        document.getElementById('defectType').addEventListener('change', function() {
+            updateDefects();
+            updateProblematicLabel();
+        });
+
+        document.getElementById('piecesChecked').addEventListener('input', calculatePercentage);
+        document.getElementById('problematicPieces').addEventListener('input', calculatePercentage);
+
+        document.getElementById('viewFilter').addEventListener('change', function() {
+            if (this.value === 'department') {
+                document.getElementById('departmentFilterContainer').style.display = 'block';
+            } else {
+                document.getElementById('departmentFilterContainer').style.display = 'none';
+            }
+        });
+
+        // Initialize
+        updateProblematicLabel();
+    </script>
+</body>
+</html>
